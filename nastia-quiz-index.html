@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Який ти пост Насті?</title>
+<style>
+* { box-sizing: border-box; }
+body { margin:0; background:#101010; color:#fff; font-family:Arial,sans-serif; padding:24px 16px; }
+.container { max-width:620px; margin:auto; }
+header { text-align:center; padding:30px 10px; }
+.tag,.question-number,.result-label { color:#ff761c; letter-spacing:3px; font-size:12px; font-weight:bold; }
+h1 { font-size:clamp(32px,8vw,52px); line-height:1; margin:18px 0; text-transform:uppercase; }
+h1 span { color:#ff761c; }
+.subtitle { color:#aaa; line-height:1.5; }
+.progress { height:5px; background:#333; border-radius:10px; margin:20px 0; }
+.progress-fill { height:100%; width:0; background:#ff761c; border-radius:10px; transition:.3s; }
+.question { font-size:25px; line-height:1.25; margin:15px 0 24px; }
+.answer { display:block; width:100%; background:#1d1d1d; border:1px solid #393939; border-radius:13px; color:white; padding:17px; margin:11px 0; text-align:left; font-size:16px; cursor:pointer; transition:.2s; }
+.answer:hover,.answer.selected { border-color:#ff761c; background:#382316; }
+button:focus-visible { outline:2px solid #ff761c; outline-offset:3px; }
+.next,.restart { width:100%; padding:17px; border:0; border-radius:12px; background:#ff761c; color:#111; font-size:16px; font-weight:bold; cursor:pointer; margin-top:20px; }
+.next:disabled { opacity:.35; cursor:not-allowed; }
+.result { display:none; text-align:center; }
+.result-image { width:100%; max-height:440px; object-fit:contain; background:#1c1c1c; border-radius:15px; margin:20px 0; }
+.result h2 { font-size:30px; margin:12px 0; }
+.description { color:#ccc; line-height:1.7; font-size:16px; text-align:left; background:#1d1d1d; padding:20px; border-radius:13px; }
+.small { color:#777; font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <div class="tag">NASTIA'S TGK</div>
+  <h1>ЯКИЙ ТИ <span>ПОСТ?</span></h1>
+  <p class="subtitle">7 запитань. 7 результатів. І жодного шансу залишитися без посту</p>
+</header>
+<main id="quiz">
+  <div class="progress"><div class="progress-fill" id="progress"></div></div>
+  <div class="question-number" id="number"></div>
+  <div class="question" id="question"></div>
+  <div id="answers"></div>
+  <button class="next" id="next" disabled>ДАЛІ →</button>
+</main>
+<section class="result" id="result">
+  <div class="result-label">ТВІЙ РЕЗУЛЬТАТ</div>
+  <h2 id="resultTitle"></h2>
+  <img class="result-image" id="resultImage" alt="Твій пост">
+  <div class="description" id="description"></div>
+  <button class="restart" onclick="restartQuiz()">ПРОЙТИ ЩЕ РАЗ ↻</button>
+  <p class="small">NASTIA'S TGK · WHICH POST ARE YOU?</p>
+</section>
+</div>
+<script>
+const questions = [
+{q:"Ти прокинулася і побачила 47 непрочитаних повідомлень. Твої дії?",a:["Відповім усім, ще й побажаю доброго ранку","Спочатку перегляну, раптом там щось цікаве","Відкрию чат і почну коментувати кожне повідомлення","Просто поставлю реакцію, я тут проїздом"]},
+{q:"Який підпис ти б залишила під випадковою фотографією у галереї?",a:["«це буквально я»","«мистецтво не для всіх»","«не питайте, як це сталося»","«найкращий день у моєму житті!!»"]},
+{q:"Тобі дали мікрофон і сказали щось сказати. Що робитимеш?",a:["Влаштую цілий концерт","Скажу щось настільки безглузде, що всі запам'ятають","Подякую всім за увагу та скажу щось миле","Скажу два слова й передам мікрофон далі"]},
+{q:"Який із цих випадків найбільше схожий на твою буденність?",a:["Раптово знаходжу нове захоплення і повністю в нього занурююся","Випадково стаю головною героїнею якоїсь комічної ситуації","Можу годинами думати над якоюсь дивною дрібницею","Постійно знаходжу привід кудись піти або з кимось побачитися"]},
+{q:"Що ти зробиш, якщо в компанії раптом запанувала тиша?",a:["Почну розповідати якусь історію","Задам питання, яке ніхто не очікував почути","Скажу щось смішне, щоб усі розслабилися","Мені нормально, я можу просто насолоджуватися моментом"]},
+{q:"Тобі запропонували спонтанно кудись поїхати. Твоя реакція?",a:["Збираюся за 5 хвилин, пригоди самі себе не знайдуть","А куди, з ким і навіщо?","Якщо буде весело — я в ділі","Я вже подумки там, ще до того, як погодилася"]},
+{q:"Який пост ти б опублікувала у своєму ТГК о третій ночі?",a:["Випадкове фото з підписом, який зрозуміють лише обрані","Якусь геніальну думку, яка зранку вже не здаватиметься геніальною","Щось настільки смішне, що коментарі будуть активнішими за сам пост","Фотографію з сьогоднішнього дня, бо момент занадто хороший, щоб його не зберегти"]}
+];
+const scoring = [[1,5,3,7],[6,4,3,1],[2,6,1,4],[2,6,5,7],[1,4,3,5],[5,7,3,2],[4,2,6,7]];
+const results = [
+{title:"Доброго ранчочку котятки",image:"images/post1.jpg",description:"Ти — людина, яка створює навколо себе атмосферу. Любиш спілкування, увагу, жарти й теплі моменти з іншими. Ти емоційна, відкрита та не проти опинитися в центрі розмови. З тобою точно не буває нудно"},
+{title:"Пост із гітарою",image:"images/post2.jpg",description:"Ти — творча й артистична людина. Любиш музику, естетику та самовираження. У тебе є власний погляд на речі, а нові захоплення можуть повністю тебе поглинути. Ти не боїшся проявляти себе"},
+{title:"Водій таксі напердів",image:"images/post3.jpg",description:"Ти — ходячий генератор мемів. Любиш абсурдний гумор, приколи й спонтанні пригоди. Можеш перетворити звичайну ситуацію на історію, яку згадуватимуть ще довго. З тобою завжди є про що поговорити"},
+{title:"Відео з бійкою",image:"images/post4.jpg",description:"Ти — людина зі своїм особливим вайбом. Тобі подобається незвичайне, дивне й неочевидне. Ти маєш власну думку, цінуєш самовираження та не надто переймаєшся тим, що подумають інші"},
+{title:"Ага ключ",image:"images/post5.jpg",description:"Ти — загадкова й задумлива людина. Любиш шукати приховані сенси, помічати деталі та розмірковувати над речами, які інші можуть навіть не помітити. Іноді одна коротка фраза для тебе означає більше, ніж цілий текст"},
+{title:"Павук у кутку",image:"images/post6.jpg",description:"Ти — людина з максимально непередбачуваним гумором. Не боїшся бути смішною, дивною чи трохи безглуздою. Ти легко створюєш веселу атмосферу й можеш розсмішити інших абсолютно несподіваною фразою"},
+{title:"Леопардова куртка",image:"images/post7.jpg",description:"Ти — вільна, яскрава й самобутня людина. Любиш нові враження, приємні моменти та можливість бути собою. У тебе є власний стиль і характер, а життя ти хочеш проживати по-своєму"}
+];
+let current=0, selected=null, totals=Array(7).fill(0);
+function showQuestion(){
+ const q=questions[current];
+ document.getElementById("number").textContent=`ПИТАННЯ 0${current+1} / 07`;
+ document.getElementById("question").textContent=q.q;
+ document.getElementById("progress").style.width=`${current/questions.length*100}%`;
+ const area=document.getElementById("answers"); area.innerHTML="";
+ selected=null; document.getElementById("next").disabled=true;
+ q.a.forEach((answer,index)=>{
+  const button=document.createElement("button"); button.className="answer"; button.textContent=answer;
+  button.onclick=()=>{
+   selected=index;
+   document.querySelectorAll(".answer").forEach(b=>b.classList.remove("selected"));
+   button.classList.add("selected"); document.getElementById("next").disabled=false;
+  };
+  area.appendChild(button);
+ });
+ document.getElementById("next").textContent=current===questions.length-1?"ПОБАЧИТИ РЕЗУЛЬТАТ →":"ДАЛІ →";
+}
+document.getElementById("next").onclick=()=>{
+ if(selected===null)return;
+ totals[scoring[current][selected]-1]++;
+ current++;
+ if(current<questions.length)showQuestion(); else showResult();
+};
+function showResult(){
+ document.getElementById("quiz").style.display="none";
+ document.getElementById("result").style.display="block";
+ document.getElementById("progress").style.width="100%";
+ const max=Math.max(...totals);
+ const winners=totals.map((score,index)=>score===max?index:-1).filter(index=>index!==-1);
+ const result=results[winners[Math.floor(Math.random()*winners.length)]];
+ document.getElementById("resultTitle").textContent=result.title;
+ document.getElementById("resultImage").src=result.image;
+ document.getElementById("description").textContent=result.description;
+}
+function restartQuiz(){
+ current=0; selected=null; totals=Array(7).fill(0);
+ document.getElementById("result").style.display="none";
+ document.getElementById("quiz").style.display="block"; showQuestion();
+}
+showQuestion();
+</script>
+</body>
+</html>
